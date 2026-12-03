@@ -37,6 +37,7 @@
     replication_schedule: "*/30"   # min "*/1" (1 min); proxy is config-light
     replication_rate: 0           # MB/s cap; 0 = unlimited (fine on NVMe/LAN)
     guests: []                    # empty = manage ALL guests
+    exclude_tag: ci-runner        # guests with this tag get no replication/HA (disposable CI)
 
   tasks:
     - name: Get cluster node list
@@ -67,8 +68,15 @@
     - name: Resolve managed guest set (all, or the -e guests=[...] subset)
       ansible.builtin.set_fact:
         managed_guests: >-
-          {{ all_guests | selectattr('vmid', 'in', guests) | list
-             if (guests | length > 0) else all_guests }}
+          {{ (all_guests | selectattr('vmid', 'in', guests) | list
+              if (guests | length > 0) else all_guests)
+             | rejectattr('vmid', 'in', excluded_vmids) | list }}
+      vars:
+        # Skipped entirely: no jobs/HA are created for them (existing ones are NOT removed).
+        excluded_vmids: >-
+          {{ all_guests | selectattr('tags', 'defined')
+             | selectattr('tags', 'search', '(^|;)' ~ exclude_tag ~ '(;|$)')
+             | map(attribute='vmid') | list }}
 
     - name: Show the plan
       ansible.builtin.debug:
