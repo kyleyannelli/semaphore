@@ -37,7 +37,7 @@
     replication_schedule: "*/30"   # min "*/1" (1 min); proxy is config-light
     replication_rate: 0           # MB/s cap; 0 = unlimited (fine on NVMe/LAN)
     guests: []                    # empty = manage ALL guests
-    exclude_tag: ci-runner        # guests with this tag get no replication/HA (disposable CI)
+    exclude_tag: zfs-sync-exclude # guests with this tag get no replication/HA (opt-out)
 
   tasks:
     - name: Get cluster node list
